@@ -57,4 +57,5 @@ def test_database_rejects_bad_dish(session, bad):
 
 def test_neon_url_uses_psycopg3_driver():
     assert normalize_url("postgresql://u:p@host/db") == "postgresql+psycopg://u:p@host/db"
+    assert normalize_url("postgresql+psycopg2://u:p@host/db") == "postgresql+psycopg://u:p@host/db"
     assert normalize_url("sqlite://") == "sqlite://"

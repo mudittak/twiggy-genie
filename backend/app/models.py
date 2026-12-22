@@ -27,7 +27,7 @@ class Dish(Base):
     __tablename__ = "dishes"
     __table_args__ = (
         CheckConstraint("veg_type IN ('veg', 'egg', 'nonveg')"),
-        CheckConstraint("spice_level BETWEEN 1 AND 5"),
+        CheckConstraint("spice_level BETWEEN 0 AND 5"),
         CheckConstraint("price > 0"),
     )
 

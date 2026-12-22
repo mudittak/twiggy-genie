@@ -8,7 +8,9 @@ from sqlalchemy import Engine, create_engine, event
 from sqlalchemy.orm import DeclarativeBase
 
 # .env lives in the repo root, two levels above backend/app/.
-load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+# override=True: a DATABASE_URL left in Windows by another project must not win over ours.
+# On the server there is no .env file, so the host's environment variables are used.
+load_dotenv(Path(__file__).resolve().parents[2] / ".env", override=True)
 
 
 class Base(DeclarativeBase):
@@ -16,8 +18,8 @@ class Base(DeclarativeBase):
 
 
 def normalize_url(url: str) -> str:
-    """Neon gives 'postgresql://...'; tell SQLAlchemy to use the psycopg 3 driver."""
-    for prefix in ("postgresql://", "postgres://"):
+    """Point any Postgres URL (plain, or naming the old psycopg2 driver) at psycopg 3."""
+    for prefix in ("postgresql://", "postgres://", "postgresql+psycopg2://"):
         if url.startswith(prefix):
             return "postgresql+psycopg://" + url[len(prefix):]
     return url
