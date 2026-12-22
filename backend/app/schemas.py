@@ -1,0 +1,54 @@
+"""Shapes of API requests and responses. FastAPI rejects anything that does not fit (422)."""
+
+from typing import Annotated, get_args
+
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+
+from app.domain import ALLERGEN_ALIASES, Allergen, City, Diet
+
+
+def clean_allergen(value):
+    if isinstance(value, str):
+        value = value.strip().lower()
+        return ALLERGEN_ALIASES.get(value, value)
+    return value
+
+
+def clean_city(value):
+    if isinstance(value, str):
+        by_lower = {city.lower(): city for city in get_args(City)}
+        return by_lower.get(value.strip().lower(), value)
+    return value
+
+
+def clean_email(value):
+    return value.strip().lower() if isinstance(value, str) else value
+
+
+Email = Annotated[str, BeforeValidator(clean_email), Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=254)]
+
+
+class Profile(BaseModel):
+    """What the guardrails need to know about a person. No defaults for diet or allergens."""
+
+    model_config = ConfigDict(extra="forbid")  # a typo like "allergen" is an error, not ignored
+
+    diet: Diet
+    allergens: list[Annotated[Allergen, BeforeValidator(clean_allergen)]]
+    city: Annotated[City, BeforeValidator(clean_city)]
+    budget: int | None = Field(default=None, gt=0)
+
+
+class SignupRequest(Profile):
+    email: Email
+    password: str = Field(min_length=8, max_length=128)
+    address: str | None = Field(default=None, max_length=300)
+
+
+class LoginRequest(BaseModel):
+    email: Email
+    password: str = Field(max_length=128)
+
+
+class TokenResponse(BaseModel):
+    token: str

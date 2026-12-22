@@ -15,3 +15,10 @@
 - The dataset README says spice_level is 1-5, but 430 dishes use 0. The code allows 0-5.
 - A Windows `DATABASE_URL` from another project silently overrode `.env`. Fix: `load_dotenv(override=True)`.
 - The local DNS could not resolve the Neon host, while 8.8.8.8 could.
+
+## 2A: users, signup, login
+- Passwords are stored as Argon2id hashes (slow and salted), never as text.
+- API tokens are random strings; only their SHA-256 is stored. They expire after 30 days and can be revoked by deleting the row.
+- diet, allergens and city are required at signup: a silent default could break a safety rule.
+- Routes are thin; rules live in `services/`, so REST and MCP can share them.
+- Not done yet: rate limiting on login and signup.

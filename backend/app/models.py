@@ -1,6 +1,8 @@
 """Tables, written as Python classes. One class = one table, one attribute = one column."""
 
-from sqlalchemy import JSON, CheckConstraint, ForeignKey, String
+from datetime import datetime
+
+from sqlalchemy import JSON, CheckConstraint, DateTime, ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -41,3 +43,30 @@ class Dish(Base):
     price: Mapped[int]  # whole rupees
     prep_minutes: Mapped[int]
     rating: Mapped[float]
+
+
+class User(Base):
+    __tablename__ = "users"
+    __table_args__ = (CheckConstraint("diet IN ('veg', 'jain', 'eggetarian', 'nonveg')"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    # Empty for test users made by the eval-token endpoint: they have no login.
+    email: Mapped[str | None] = mapped_column(unique=True)
+    password_hash: Mapped[str | None]
+
+    diet: Mapped[str]
+    allergens: Mapped[list[str]] = mapped_column(JSON)
+    city: Mapped[str]
+    budget: Mapped[int | None]  # default budget in rupees
+    address: Mapped[str | None]
+    lat: Mapped[float | None]
+    lng: Mapped[float | None]
+
+
+class ApiToken(Base):
+    __tablename__ = "api_tokens"
+
+    # Only the SHA-256 of the token is stored: a leaked table cannot be used to log in.
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

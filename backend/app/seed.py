@@ -16,13 +16,10 @@ from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import OperationalError
 
 from app.db import Base, make_engine
+from app.domain import Allergen
 from app.models import Dish, Restaurant
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-
-# A closed list on purpose: a misspelt "peanuts" would slip past the allergy check later.
-Allergen = Literal["dairy", "gluten", "soy", "peanut", "tree_nut", "egg", "shellfish"]
-
 
 class Row(BaseModel):
     # strict: "false" (text) is not accepted as False. forbid: unknown fields are an error.
