@@ -22,3 +22,9 @@
 - diet, allergens and city are required at signup: a silent default could break a safety rule.
 - Routes are thin; rules live in `services/`, so REST and MCP can share them.
 - Not done yet: rate limiting on login and signup.
+
+## 2B: profile and eval token
+- `current_user` is one dependency used by every private route, so no route can skip the check.
+- No user id in `/api/me`: a user cannot even ask for someone else's profile.
+- Without lat/lng, the delivery point is the average of that city's restaurants. It is computed on read.
+- PUT replaces the whole profile: an omitted optional field is cleared.

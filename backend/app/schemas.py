@@ -2,7 +2,7 @@
 
 from typing import Annotated, get_args
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, model_validator
 
 from app.domain import ALLERGEN_ALIASES, Allergen, City, Diet
 
@@ -39,10 +39,23 @@ class Profile(BaseModel):
     budget: int | None = Field(default=None, gt=0)
 
 
-class SignupRequest(Profile):
+class ProfileUpdate(Profile):
+    """A profile plus where to deliver."""
+
+    address: str | None = Field(default=None, max_length=300)
+    lat: float | None = Field(default=None, ge=-90, le=90)
+    lng: float | None = Field(default=None, ge=-180, le=180)
+
+    @model_validator(mode="after")
+    def lat_and_lng_go_together(self):
+        if (self.lat is None) != (self.lng is None):
+            raise ValueError("send both lat and lng, or neither")
+        return self
+
+
+class SignupRequest(ProfileUpdate):
     email: Email
     password: str = Field(min_length=8, max_length=128)
-    address: str | None = Field(default=None, max_length=300)
 
 
 class LoginRequest(BaseModel):
@@ -52,3 +65,16 @@ class LoginRequest(BaseModel):
 
 class TokenResponse(BaseModel):
     token: str
+
+
+class MeResponse(BaseModel):
+    email: str | None
+    diet: Diet
+    allergens: list[Allergen]
+    city: City
+    budget: int | None
+    address: str | None
+    lat: float | None
+    lng: float | None
+    delivery_lat: float | None  # the point actually used for ETA
+    delivery_lng: float | None
