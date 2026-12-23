@@ -2,7 +2,7 @@
 
 Food ordering from any AI assistant over MCP (food app "Twiggy", 6 cities).
 
-**Status:** work in progress. Built so far: database, dataset seed, users, signup, login, profile and test tokens.
+**Status:** work in progress. Built so far: database, dataset seed, users, signup, login, profile, test tokens, and the commerce API (search, menu, cart, preview, place, track, cancel).
 
 ## Run locally
 

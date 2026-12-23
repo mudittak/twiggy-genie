@@ -81,3 +81,32 @@ class CartItem(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     dish_id: Mapped[str] = mapped_column(ForeignKey("dishes.id"), primary_key=True)
     quantity: Mapped[int]
+
+
+class Confirmation(Base):
+    """Proof that a user was shown one exact cart. place_order needs a live, unused one."""
+
+    __tablename__ = "confirmations"
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)  # random, cannot be guessed
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    cart_hash: Mapped[str] = mapped_column(String(64))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Order(Base):
+    __tablename__ = "orders"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    restaurant_id: Mapped[str] = mapped_column(ForeignKey("restaurants.id"))
+    # unique: even if two requests raced, one confirmation can never make two orders
+    confirmation_id: Mapped[str] = mapped_column(String(64), unique=True)
+    items: Mapped[list[dict]] = mapped_column(JSON)  # copy of names and prices at order time
+    total: Mapped[int]
+    eta_minutes: Mapped[int]
+    prep_minutes: Mapped[int]
+    address: Mapped[str | None]
+    placed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

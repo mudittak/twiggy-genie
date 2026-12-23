@@ -14,9 +14,9 @@ from sqlalchemy.orm import Session
 
 from app.db import Base, make_engine
 from app.models import User
-from app.schemas import (AddToCart, LoginRequest, MeResponse, Profile, ProfileUpdate, SearchFilters,
-                         SetQuantity, SignupRequest, TokenResponse)
-from app.services import auth, cart, catalog, profile
+from app.schemas import (AddToCart, LoginRequest, MeResponse, PlaceOrder, PreviewOrder, Profile,
+                         ProfileUpdate, SearchFilters, SetQuantity, SignupRequest, TokenResponse)
+from app.services import auth, cart, catalog, orders, profile
 
 
 def get_session(request: Request):
@@ -141,6 +141,36 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     def clear_cart(user: User = Depends(current_user), session: Session = Depends(get_session)):
         cart.clear(session, user)
         return saved_cart(session, user)
+
+    @app.post("/api/orders/preview")
+    def preview_order(body: PreviewOrder, user: User = Depends(current_user),
+                      session: Session = Depends(get_session)):
+        result = orders.preview(session, user, body.max_total)
+        session.commit()
+        return result
+
+    @app.post("/api/orders", status_code=201)
+    def place_order(body: PlaceOrder, user: User = Depends(current_user),
+                    session: Session = Depends(get_session)):
+        result = orders.place(session, user, body.confirmation_id, body.confirm_large)
+        session.commit()  # order, used confirmation and empty cart are saved together
+        return result
+
+    @app.get("/api/orders")
+    def order_history(user: User = Depends(current_user), session: Session = Depends(get_session)):
+        return orders.history(session, user)
+
+    @app.get("/api/orders/{order_id}")
+    def track_order(order_id: int, user: User = Depends(current_user),
+                    session: Session = Depends(get_session)):
+        return orders.track(session, user, order_id)
+
+    @app.post("/api/orders/{order_id}/cancel")
+    def cancel_order(order_id: int, user: User = Depends(current_user),
+                     session: Session = Depends(get_session)):
+        result = orders.cancel(session, user, order_id)
+        session.commit()
+        return result
 
     return app
 

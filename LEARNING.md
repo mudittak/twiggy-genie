@@ -43,3 +43,10 @@
 - The user row is locked during a change so two requests cannot both pass the one-restaurant check (Postgres only; not covered by tests).
 - `view` re-checks everything, because the profile or restaurant may have changed since the add.
 - Over budget is a flag, not a block.
+
+## 3C: preview, place, track, cancel
+- The confirmation id is random and stored in the database with the user, a fingerprint of the cart and address, and a 10 minute expiry. It works once. Code enforces this, so no prompt or injected text can skip the preview.
+- A new preview removes the older unused ids.
+- place re-checks diet, allergens and restaurant status.
+- Above Rs 2000, place also needs `confirm_large`. Limit: code cannot prove a human said yes; the caller sends that flag. The Genie app must block this itself.
+- Status is computed from the clock (SIM_SPEED speeds it up). Cancel is allowed only while PLACED or ACCEPTED.

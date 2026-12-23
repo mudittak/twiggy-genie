@@ -89,6 +89,19 @@ class SetQuantity(BaseModel):
     quantity: int = Field(ge=0, le=20, description="0 removes the dish")
 
 
+class PreviewOrder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    max_total: int | None = Field(default=None, gt=0, description="Limit the user asked for this order")
+
+
+class PlaceOrder(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    confirmation_id: str = Field(min_length=1, max_length=64)
+    confirm_large: bool = False
+
+
 class TokenResponse(BaseModel):
     token: str
 
