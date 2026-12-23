@@ -63,6 +63,19 @@ class LoginRequest(BaseModel):
     password: str = Field(max_length=128)
 
 
+class SearchFilters(BaseModel):
+    model_config = ConfigDict(extra="forbid")  # a misspelt filter must not be silently ignored
+
+    cuisine: str | None = Field(default=None, max_length=50)
+    dish: str | None = Field(default=None, max_length=100, description="Text in the dish name")
+    veg_only: bool = False
+    max_price: int | None = Field(default=None, gt=0, description="Per dish, in rupees")
+    min_spice: int | None = Field(default=None, ge=0, le=5)
+    min_rating: float | None = Field(default=None, ge=0, le=5)
+    max_eta: int | None = Field(default=None, gt=0, description="Minutes")
+    limit: int = Field(default=10, ge=1, le=20)
+
+
 class TokenResponse(BaseModel):
     token: str
 

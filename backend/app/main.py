@@ -4,16 +4,17 @@ Run from the backend folder:  uvicorn app.main:app --reload
 """
 
 from contextlib import asynccontextmanager
+from typing import Annotated
 
-from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.db import Base, make_engine
 from app.models import User
-from app.schemas import LoginRequest, MeResponse, Profile, ProfileUpdate, SignupRequest, TokenResponse
-from app.services import auth, profile
+from app.schemas import LoginRequest, MeResponse, Profile, ProfileUpdate, SearchFilters, SignupRequest, TokenResponse
+from app.services import auth, catalog, profile
 
 
 def get_session(request: Request):
@@ -93,6 +94,19 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         profile.update_profile(user, body.model_dump())
         session.commit()
         return me_response(session, user)
+
+    @app.get("/api/restaurants")
+    def search(filters: Annotated[SearchFilters, Query()], user: User = Depends(current_user),
+               session: Session = Depends(get_session)):
+        return catalog.search_restaurants(session, user, **filters.model_dump())
+
+    @app.get("/api/restaurants/{restaurant_id}/menu")
+    def menu(restaurant_id: str, user: User = Depends(current_user),
+             session: Session = Depends(get_session)):
+        try:
+            return catalog.get_menu(session, user, restaurant_id)
+        except catalog.NotFound as error:
+            raise HTTPException(404, str(error))
 
     return app
 

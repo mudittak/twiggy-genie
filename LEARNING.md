@@ -28,3 +28,11 @@
 - No user id in `/api/me`: a user cannot even ask for someone else's profile.
 - Without lat/lng, the delivery point is the average of that city's restaurants. It is computed on read.
 - PUT replaces the whole profile: an omitted optional field is cleared.
+
+## 3A: search and menu
+- `services/safety.py` is the single diet and allergen rule; search and menu call it, cart and order will too.
+- Search returns only open restaurants in the user's city with at least one dish that is safe and passes every filter.
+- ETA = prep minutes + straight-line distance at an assumed 20 km/h. Real roads are longer.
+- Restaurant descriptions are never returned, so injected text cannot reach a language model through these calls.
+- The menu lists unsafe dishes with the reason; search hides them.
+- Only `is_open` is enforced, not `open_hours`.
