@@ -76,6 +76,19 @@ class SearchFilters(BaseModel):
     limit: int = Field(default=10, ge=1, le=20)
 
 
+class AddToCart(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    dish_id: str = Field(max_length=8)
+    quantity: int = Field(default=1, ge=1, le=20)
+
+
+class SetQuantity(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    quantity: int = Field(ge=0, le=20, description="0 removes the dish")
+
+
 class TokenResponse(BaseModel):
     token: str
 

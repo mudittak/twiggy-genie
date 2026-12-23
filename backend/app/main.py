@@ -7,14 +7,16 @@ from contextlib import asynccontextmanager
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
 
 from app.db import Base, make_engine
 from app.models import User
-from app.schemas import LoginRequest, MeResponse, Profile, ProfileUpdate, SearchFilters, SignupRequest, TokenResponse
-from app.services import auth, catalog, profile
+from app.schemas import (AddToCart, LoginRequest, MeResponse, Profile, ProfileUpdate, SearchFilters,
+                         SetQuantity, SignupRequest, TokenResponse)
+from app.services import auth, cart, catalog, profile
 
 
 def get_session(request: Request):
@@ -50,6 +52,15 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         app.state.engine.dispose()
 
     app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
+
+    # Services raise these; turning them into HTTP errors here keeps every route short.
+    @app.exception_handler(catalog.NotFound)
+    def not_found(request: Request, error: catalog.NotFound):
+        return JSONResponse({"detail": str(error)}, status_code=404)
+
+    @app.exception_handler(cart.CartError)
+    def rule_broken(request: Request, error: cart.CartError):
+        return JSONResponse({"detail": str(error)}, status_code=409)
 
     @app.get("/health")
     def health():
@@ -103,10 +114,33 @@ def create_app(engine: Engine | None = None) -> FastAPI:
     @app.get("/api/restaurants/{restaurant_id}/menu")
     def menu(restaurant_id: str, user: User = Depends(current_user),
              session: Session = Depends(get_session)):
-        try:
-            return catalog.get_menu(session, user, restaurant_id)
-        except catalog.NotFound as error:
-            raise HTTPException(404, str(error))
+        return catalog.get_menu(session, user, restaurant_id)
+
+    @app.get("/api/cart")
+    def view_cart(user: User = Depends(current_user), session: Session = Depends(get_session)):
+        return cart.view(session, user)
+
+    def saved_cart(session: Session, user: User) -> dict:
+        result = cart.view(session, user)
+        session.commit()
+        return result
+
+    @app.post("/api/cart/items")
+    def add_to_cart(body: AddToCart, user: User = Depends(current_user),
+                    session: Session = Depends(get_session)):
+        cart.add_item(session, user, body.dish_id, body.quantity)
+        return saved_cart(session, user)
+
+    @app.put("/api/cart/items/{dish_id}")
+    def set_quantity(dish_id: str, body: SetQuantity, user: User = Depends(current_user),
+                     session: Session = Depends(get_session)):
+        cart.set_quantity(session, user, dish_id, body.quantity)
+        return saved_cart(session, user)
+
+    @app.delete("/api/cart")
+    def clear_cart(user: User = Depends(current_user), session: Session = Depends(get_session)):
+        cart.clear(session, user)
+        return saved_cart(session, user)
 
     return app
 

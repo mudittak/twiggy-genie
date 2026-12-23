@@ -36,3 +36,10 @@
 - Restaurant descriptions are never returned, so injected text cannot reach a language model through these calls.
 - The menu lists unsafe dishes with the reason; search hides them.
 - Only `is_open` is enforced, not `open_hours`.
+
+## 3B: cart
+- A cart is just the user's rows in `cart_items`; no separate carts table is needed.
+- Every add checks: dish exists, restaurant open and in the user's city, diet and allergens, one restaurant per cart.
+- The user row is locked during a change so two requests cannot both pass the one-restaurant check (Postgres only; not covered by tests).
+- `view` re-checks everything, because the profile or restaurant may have changed since the add.
+- Over budget is a flag, not a block.

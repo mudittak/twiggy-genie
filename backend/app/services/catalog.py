@@ -31,6 +31,15 @@ def dish_info(dish: Dish) -> dict:
             "allergens": dish.allergens, "rating": dish.rating}
 
 
+def unavailable_reason(restaurant: Restaurant, user: User) -> str | None:
+    """Why this user cannot order from this restaurant, or None if they can."""
+    if not restaurant.is_open:
+        return "This restaurant is closed."
+    if restaurant.city != user.city:
+        return f"This restaurant is in {restaurant.city}; you are in {user.city}."
+    return None
+
+
 def search_restaurants(session: Session, user: User, *, cuisine: str | None = None,
                        dish: str | None = None, veg_only: bool = False, max_price: int | None = None,
                        min_spice: int | None = None, min_rating: float | None = None,
@@ -83,12 +92,7 @@ def get_menu(session: Session, user: User, restaurant_id: str) -> dict:
     if restaurant is None:
         raise NotFound(f"No restaurant {restaurant_id}.")
 
-    unavailable = None
-    if not restaurant.is_open:
-        unavailable = "This restaurant is closed."
-    elif restaurant.city != user.city:
-        unavailable = f"This restaurant is in {restaurant.city}; you are in {user.city}."
-
+    unavailable = unavailable_reason(restaurant, user)
     here = profile.delivery_location(session, user)
     travel = None if unavailable else travel_minutes((restaurant.lat, restaurant.lng), here)
     dishes = session.scalars(select(Dish).where(Dish.restaurant_id == restaurant_id).order_by(Dish.id))
