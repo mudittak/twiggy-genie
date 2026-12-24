@@ -4,6 +4,12 @@ Food ordering from any AI assistant over MCP (food app "Twiggy", 6 cities).
 
 **Status:** work in progress. Built so far: database, dataset seed, users, signup, login, profile, test tokens, and the commerce API (search, menu, cart, preview, place, track, cancel).
 
+## Live API
+
+https://twiggy-genie-dln5.onrender.com (interactive docs at `/docs`)
+
+It runs on a free server that sleeps when idle, so the first request can be slow.
+
 ## Run locally
 
 1. Copy `.env.example` to `.env` and set `DATABASE_URL`.
@@ -22,11 +28,11 @@ API docs: http://127.0.0.1:8000/docs
 
 ## Get a test token
 
-No signup needed. Each call creates a fresh user with the profile you send (with the server running):
+No signup needed. Each call creates a fresh user with the profile you send:
 
 ```powershell
 $body = '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
-Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/eval/token -ContentType 'application/json' -Body $body
+Invoke-RestMethod -Method Post -Uri https://twiggy-genie-dln5.onrender.com/api/eval/token -ContentType 'application/json' -Body $body
 ```
 
 Use it as `Authorization: Bearer <token>`. It lasts 30 days.
