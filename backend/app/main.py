@@ -11,8 +11,10 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session
+from starlette.routing import Route
 
 from app.db import Base, make_engine
+from app.mcp_server import build_http_app, build_server
 from app.models import User
 from app.schemas import (AddToCart, LoginRequest, MeResponse, PlaceOrder, PreviewOrder, Profile,
                          ProfileUpdate, SearchFilters, SetQuantity, SignupRequest, TokenResponse)
@@ -44,11 +46,16 @@ def me_response(session: Session, user: User) -> MeResponse:
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
+    get_engine = lambda: app.state.engine  # set at startup, below
+    mcp_server = build_server(get_engine)
+    mcp_route = Route("/mcp", endpoint=build_http_app(mcp_server, get_engine))
+
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.engine = engine or make_engine()
         Base.metadata.create_all(app.state.engine)  # creates only missing tables
-        yield
+        async with mcp_server.session_manager.run():  # MCP needs this running while the app does
+            yield
         app.state.engine.dispose()
 
     app = FastAPI(title="Twiggy Commerce API", lifespan=lifespan)
@@ -172,6 +179,7 @@ def create_app(engine: Engine | None = None) -> FastAPI:
         session.commit()
         return result
 
+    app.router.routes.append(mcp_route)
     return app
 
 

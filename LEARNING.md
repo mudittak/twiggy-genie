@@ -50,3 +50,12 @@
 - place re-checks diet, allergens and restaurant status.
 - Above Rs 2000, place also needs `confirm_large`. Limit: code cannot prove a human said yes; the caller sends that flag. The Genie app must block this itself.
 - Status is computed from the clock (SIM_SPEED speeds it up). Cancel is allowed only while PLACED or ACCEPTED.
+
+## 4: MCP server
+- MCP is a standard way for AI apps to discover and call tools. Ours is Streamable HTTP at `/mcp`, inside the same FastAPI app.
+- Tools are thin wrappers over `services/`, so every rule from REST applies.
+- Type hints and Pydantic models become each tool's input and output schema.
+- A request without a valid bearer token gets HTTP 401. Each tool looks the user up from the token; no tool takes a user id.
+- Rule errors come back as tool errors with the reason, so the model can react.
+- Stateless: no MCP session is kept on the server.
+- Host/Origin checking is off: the server is public and protected by the bearer token.
