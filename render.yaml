@@ -1,0 +1,18 @@
+# Render reads this file to create the web service ("Blueprint").
+services:
+  - type: web
+    name: twiggy-genie-api
+    runtime: python
+    plan: free
+    region: singapore # same region as the Neon database
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.7
+      - key: DATABASE_URL
+        sync: false # typed by hand in the Render dashboard, never stored in the repo
+      - key: SIM_SPEED
+        value: "1"
